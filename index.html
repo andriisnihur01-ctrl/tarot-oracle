@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Wyrocznia Tarota — AI Tarot</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+body{background:radial-gradient(circle at 50% 0%,#261852 0%,#0b0816 80%);color:#f8fafc;min-height:100vh;display:flex;justify-content:center;padding:16px}
+.app{width:100%;max-width:440px}
+header{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid rgba(212,175,55,.35);margin-bottom:16px}
+.logo{font-weight:700;font-size:1.1rem;color:#f3e5ab}
+.controls{display:flex;gap:8px;align-items:center}
+select,.badge{background:rgba(255,255,255,.08);border:1px solid #d4af37;color:#f3e5ab;padding:6px 10px;border-radius:16px;font-size:.8rem;font-weight:600;cursor:pointer}
+.spreads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.sp{background:rgba(28,21,54,.8);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer}
+.sp.active{border-color:#d4af37;background:rgba(212,175,55,.18)}
+.sp b{display:block;font-size:.8rem;margin:4px 0}
+.sp span{font-size:.7rem;color:#d4af37}
+.box{background:rgba(28,21,54,.8);border:1px solid rgba(212,175,55,.3);border-radius:14px;padding:14px;margin-bottom:16px}
+textarea{width:100%;background:#0b0816;border:1px solid rgba(255,255,255,.15);border-radius:10px;color:#fff;padding:10px;height:68px;margin-top:8px;resize:none;font-size:.9rem}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);color:#cbd5e1;font-size:.72rem;padding:4px 10px;border-radius:12px;cursor:pointer}
+.btn{width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#d4af37,#aa8214);color:#0b0816;font-weight:700;font-size:.95rem;cursor:pointer;display:block;text-align:center;text-decoration:none}
+.btn-sec{width:100%;padding:11px;border-radius:10px;border:1px solid #d4af37;background:rgba(212,175,55,.12);color:#f3e5ab;font-weight:600;font-size:.85rem;cursor:pointer;margin-top:10px;display:block;text-align:center;text-decoration:none}
+.stage{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0}
+.card{width:110px;height:165px;border-radius:12px;border:1.5px solid #d4af37;background:#1b1238;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center;cursor:pointer}
+.card.open{background:#120d26}
+.res{background:rgba(28,21,54,.85);border:1px solid #d4af37;border-radius:14px;padding:16px;margin-top:12px;font-size:.88rem;line-height:1.5}
+.res p{margin-bottom:10px}
+.modal{position:fixed;inset:0;background:rgba(5,3,12,.9);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal-card{background:#181230;border:1px solid #d4af37;border-radius:18px;padding:20px;width:100%;max-width:390px;text-align:center}
+.plan{background:rgba(255,255,255,.06);border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:12px;margin:10px 0;display:flex;justify-content:space-between;align-items:center;cursor:pointer;text-align:left}
+.addr{font-family:monospace;font-size:.72rem;background:#0b0816;padding:8px;border-radius:8px;word-break:break-all;color:#f3e5ab;margin:8px 0}
+.qr{width:160px;height:160px;background:#fff;padding:6px;border-radius:10px;margin:10px auto;display:block}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo" id="tTitle">✦ WYROCZNIA TAROTA</div>
+  <div class="controls">
+    <select id="lang" onchange="setLang(this.value)">
+      <option value="pl">🇵🇱 PL</option>
+      <option value="uk">🇺🇦 UA</option>
+      <option value="en">🇬🇧 EN</option>
+    </select>
+    <div class="badge" onclick="openShop()">⚡ <span id="en">2</span> | PRO</div>
+  </div>
+</header>
+
+<div class="spreads">
+  <div class="sp active" onclick="pick(1,0,this)">🌙<b id="s1">Karta dnia</b><span id="s1c">Gratis</span></div>
+  <div class="sp" onclick="pick(3,1,this)">🔮<b id="s3">3 Karty</b><span>1 ⚡</span></div>
+  <div class="sp" onclick="pick(5,2,this)">👑<b id="s5">Głęboki</b><span>2 ⚡</span></div>
+</div>
+
+<div class="box">
+  <div style="font-size:.8rem;color:#f3e5ab" id="qLbl">Wpisz swoje pytanie:</div>
+  <textarea id="q"></textarea>
+  <div class="chips" id="chips"></div>
+</div>
+
+<button class="btn" id="goBtn" onclick="draw()">ROZŁÓŻ KARTY</button>
+<div class="stage hide" id="stage"></div>
+<div class="res hide" id="res"></div>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeShop()">
+<div class="modal-card">
+  <h3 style="color:#f3e5ab;margin-bottom:6px" id="mTitle">Dostęp PRO / Energia</h3>
+  <div id="step1">
+    <div class="plan" onclick="pay('5 Rozkładów — 19 zł / $2')">
+      <div><b>⚡ 5 Rozkładów</b><div style="font-size:.72rem;color:#94a3b8">+5 energii</div></div>
+      <b style="color:#d4af37">19 zł / $2</b>
+    </div>
+    <div class="plan" onclick="pay('VIP 30 dni — 49 zł / $5')">
+      <div><b>👑 VIP 30 dni</b><div style="font-size:.72rem;color:#94a3b8">Bez limitu</div></div>
+      <b style="color:#f3e5ab">49 zł / $5</b>
+    </div>
+    <button class="btn-sec" onclick="bonus()" id="bBtn">🎁 +1 darmowa energia</button>
+  </div>
+  <div id="step2" class="hide">
+    <b id="pName" style="color:#f3e5ab;font-size:.9rem"></b>
+    <div style="font-size:.72rem;color:#94a3b8;margin-top:4px">ETH / USDT / USDC (Ethereum / EVM)</div>
+    <img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=0x7601df1b8477898fb9be409844ca5d5d5cce073d">
+    <div class="addr">0x7601df1b8477898fb9be409844ca5d5d5cce073d</div>
+    <button class="btn-sec" onclick="copyAddr()" id="cBtn">📋 Skopiuj adres portfela</button>
+    <a class="btn" style="margin-top:10px;font-size:.85rem" id="tgLink" href="https://t.me/andrii_serwises" target="_blank">✈️ Telegram: @andrii_serwises</a>
+    <div style="margin-top:10px;font-size:.78rem;color:#d4af37;cursor:pointer" onclick="back()">← Wróć</div>
+  </div>
+  <div style="margin-top:12px;font-size:.78rem;color:#94a3b8;cursor:pointer" onclick="closeShop()">✕</div>
+</div>
+</div>
+
+<script>
+const W="0x7601df1b8477898fb9be409844ca5d5d5cce073d",TG="andrii_serwises";
+const T={
+pl:{t:"✦ WYROCZNIA TAROTA",s1:"Karta dnia",s1c:"Gratis",s3:"3 Karty",s5:"Głęboki",q:"Wpisz swoje pytanie:",go:"ROZŁÓŻ KARTY",tap:"Dotknij karty",pos:{1:["Rada dnia"],3:["Przeszłość","Teraźniejszość","Przyszłość"],5:["Sytuacja","Przeszkoda","Ukryte","Rada","Wynik"]},ch:[["❤️ Miłość","Co czeka mnie w miłości?"],["💰 Finanse","Co czeka mnie w finansach?"],["🧭 Rada","Jaka jest rada na dziś?"]],cp:"Adres skopiowany! Napisz na Telegram po przelewie."},
+uk:{t:"✦ ОРАКУЛ ТАРО",s1:"Карта дня",s1c:"Безкоштовно",s3:"3 Карти",s5:"Глибокий",q:"Введіть ваше запитання:",go:"РОЗКЛАСТИ КАРТИ",tap:"Натисніть на карту",pos:{1:["Порада дня"],3:["Минуле","Теперішнє","Майбутнє"],5:["Суть","Перешкода","Приховане","Порада","Підсумок"]},ch:[["❤️ Кохання","Що чекає в коханні?"],["💰 Фінанси","Що чекає у фінансах?"],["🧭 Порада","Яка порада на сьогодні?"]],cp:"Адресу скопійовано! Напишіть у Telegram після оплати."},
+en:{t:"✦ TAROT ORACLE",s1:"Daily Card",s1c:"Free",s3:"3 Cards",s5:"Deep",q:"Enter your question:",go:"DRAW CARDS",tap:"Tap card",pos:{1:["Daily Advice"],3:["Past","Present","Future"],5:["Situation","Obstacle","Hidden","Advice","Outcome"]},ch:[["❤️ Love","What awaits me in love?"],["💰 Finance","What awaits my finances?"],["🧭 Advice","Main advice for today?"]],cp:"Address copied! Message on Telegram after transfer."}
+};
+const DECK=[
+["☀️","I. Mag / Маг","Masz wszystkie zasoby do sukcesu. Czas działać. / У вас є всі ресурси для успіху."],
+["🌙","II. Arcykapłanka / Жриця","Zaufaj intuicji, odpowiedź jest w Tobie. / Довіртеся інтуїції."],
+["🌿","III. Cesarzowa / Імператриця","Obfitość, harmonia i rozwój. / Достаток та гармонія."],
+["👑","IV. Cesarz / Імператор","Stabilność, plan i silna pozycja. / Стабільність та порядок."],
+["💞","VI. Kochankowie / Закохані","Ważny wybór sercem i harmonia. / Важливий вибір серцем."],
+["⚡","VII. Rydwan / Колісниця","Szybki postęp i zwycięstwo. / Швидкий рух уперед і перемога."],
+["🦁","VIII. Siła / Сила","Wewnętrzna moc i cierpliwość. / Внутрішня сила та терпіння."],
+["☸️","X. Koło Fortuny / Колесо Фортуни","Szczęśliwy obrót losu i zmiany. / Щасливий поворот долі."],
+["⚖️","XI. Sprawiedliwość / Справедливість","Uczciwy wynik i równowaga. / Чесне рішення та баланс."],
+["⭐","XVII. Gwiazda / Зірка","Nadzieja, inspiracja i jasna przyszłość. / Надія, натхнення, світла смуга."],
+["🌞","XIX. Słońce / Сонце","Sukces, radość i pełna jasność. / Успіх, радість та ясність."],
+["🌍","XXI. Świat / Світ","Zakończenie etapu i spełnienie. / Завершення циклу та тріумф."]
+];
+let st={l:"pl",e:+(localStorage.getItem("te")||2),cnt:1,cost:0,cards:[],opened:0};
+function setLang(l){st.l=l;const d=T[l];tTitle.innerText=d.t;s1.innerText=d.s1;s1c.innerText=d.s1c;s3.innerText=d.s3;s5.innerText=d.s5;qLbl.innerText=d.q;goBtn.innerText=d.go;chips.innerHTML=d.ch.map(c=>`<span class="chip" onclick="q.value='${c[1]}'">${c[0]}</span>`).join("")}
+function pick(c,cost,el){st.cnt=c;st.cost=cost;document.querySelectorAll(".sp").forEach(x=>x.classList.remove("active"));el.classList.add("active")}
+function draw(){
+  if(st.e<st.cost){openShop();return}
+  st.e-=st.cost;en.innerText=st.e;localStorage.setItem("te",st.e);
+  st.cards=[...DECK].sort(()=>Math.random()-.5).slice(0,st.cnt);st.opened=0;
+  res.classList.add("hide");stage.classList.remove("hide");
+  stage.innerHTML=st.cards.map((c,i)=>`<div class="card" onclick="openCard(${i},this)"><span style="font-size:1.8rem">✦</span><small style="color:#d4af37;margin-top:6px">${T[st.l].tap}</small></div>`).join("");
+}
+function openCard(i,el){
+  if(el.classList.contains("open"))return;
+  el.classList.add("open");const c=st.cards[i],p=T[st.l].pos[st.cnt][i];
+  el.innerHTML=`<small style="color:#d4af37;font-size:.65rem">${p}</small><div style="font-size:2rem;margin:6px 0">${c[0]}</div><b style="font-size:.72rem;color:#f3e5ab">${c[1]}</b>`;
+  if(++st.opened===st.cnt){
+    res.classList.remove("hide");
+    res.innerHTML=st.cards.map((x,idx)=>`<p><b>${T[st.l].pos[st.cnt][idx]} — ${x[1]}:</b> ${x[2]}</p>`).join("");
+  }
+}
+function openShop(){back();modal.style.display="flex"}
+function closeShop(){modal.style.display="none"}
+function pay(n){step1.classList.add("hide");step2.classList.remove("hide");pName.innerText=n;tgLink.href=`https://t.me/${TG}?text=${encodeURIComponent("Opłaciłem / Оплатил: "+n)}`}
+function back(){step2.classList.add("hide");step1.classList.remove("hide")}
+function copyAddr(){navigator.clipboard?.writeText(W);alert(T[st.l].cp)}
+function bonus(){st.e++;en.innerText=st.e;localStorage.setItem("te",st.e);closeShop()}
+setLang("pl");en.innerText=st.e;
+</script>
+</body>
+</html>
